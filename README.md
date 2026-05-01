@@ -1,6 +1,6 @@
 # Mia L. — Sovereign AI Systems
 
-**Portfolio:** [222datascience.github.io](https://222datascience.github.io)
+**Portfolio:** [miagonellm/222datascience.github.io](https://miagonellm/222datascience.github.io)
 
 ---
 
