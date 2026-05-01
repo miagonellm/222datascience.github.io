@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mia L. — Sovereign AI Systems</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=DM+Sans:wght@300;400;500;700&family=JetBrains+Mono:wght@200;300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold: #c4a882;
+    --gold-warm: #d4ba8e;
+    --ink: #0a0408;
+    --plum: #4a1d7a;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    background: #0a0408;
+    color: var(--ink);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: var(--gold); color: #fff; }
+
+  /* ---- Spiral intro ---- */
+  .spiral-overlay {
+    position: fixed; inset: 0; z-index: 1000;
+    background: #ffffff;
+    display: flex; align-items: center; justify-content: center;
+    animation: spiralFade 3.6s ease-in 0s forwards;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .spiral-overlay video {
+    position: absolute;
+    top: 50%; left: 50%;
+    min-width: 100%; min-height: 100%;
+    width: auto; height: auto;
+    transform: translate(-50%, -50%);
+    object-fit: cover;
+  }
+  @keyframes spiralFade { 0%, 86% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+
+  /* white buffer flash — sits underneath the spiral, holds a full second between intro and main page */
+  .white-buffer {
+    position: fixed; inset: 0; z-index: 999;
+    background: #ffffff;
+    pointer-events: none;
+    opacity: 1;
+    animation: whiteBuffer 5.2s ease-out 0s forwards;
+  }
+  @keyframes whiteBuffer {
+    /* spiral plays on top from 0–3.6s, white sits visible underneath the whole time */
+    0%, 89% { opacity: 1; }     /* hold solid white through 4.6s (89% of 5.2s) */
+    100%    { opacity: 0; visibility: hidden; }  /* fade clean from 4.6 → 5.2s */
+  }
+
+  /* loading caption — sits dead center over the spiral */
+  .loading {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-size: 0.99rem;
+    letter-spacing: 0.45em;
+    text-transform: uppercase;
+    color: #c4a882;
+    text-shadow: 0 0 12px rgba(196, 168, 130, 0.45);
+    white-space: nowrap;
+    user-select: none;
+    /* nudge right to compensate for the trailing letter-spacing on the last char */
+    padding-left: 0.45em;
+    opacity: 0;
+    animation: loadingFadeIn 0.5s ease 0.4s forwards;
+  }
+  @keyframes loadingFadeIn { to { opacity: 1; } }
+
+  .loading .dots {
+    display: inline-block;
+    width: 3em;
+    text-align: left;
+    margin-left: 0.6em;
+    letter-spacing: 0.3em;
+  }
+  .loading .dot {
+    opacity: 0;
+    animation: dotPulse 1.5s steps(1, end) infinite;
+  }
+  .loading .dot:nth-child(1) { animation-delay: 0.9s; }
+  .loading .dot:nth-child(2) { animation-delay: 1.275s; }
+  .loading .dot:nth-child(3) { animation-delay: 1.65s; }
+  @keyframes dotPulse {
+    0%   { opacity: 0; }
+    25%  { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  /* ---- Layer 1: liquid video, full viewport ---- */
+  .liquid-layer {
+    position: fixed; inset: 0; z-index: 1;
+    overflow: hidden;
+    background: #0a0408;
+  }
+  .liquid-layer video {
+    position: absolute;
+    top: 50%; left: 50%;
+    min-width: 100%; min-height: 100%;
+    width: auto; height: auto;
+    transform: translate(-50%, -50%) scale(1.05);
+    object-fit: cover;
+    filter: saturate(1.1) brightness(1.05);
+  }
+
+  /* ---- Layer 2: frosted glass diffusion ---- */
+  .frost-layer {
+    position: fixed; inset: 0; z-index: 2;
+    backdrop-filter: blur(26px) saturate(1.3);
+    -webkit-backdrop-filter: blur(26px) saturate(1.3);
+    background:
+      radial-gradient(ellipse at 50% 40%, rgba(255, 252, 248, 0.45) 0%, rgba(248, 240, 255, 0.32) 40%, rgba(220, 200, 240, 0.25) 100%);
+    pointer-events: none;
+  }
+
+  /* ---- Layer 3: gold light bleeds for warmth + depth ---- */
+  .light-layer {
+    position: fixed; inset: 0; z-index: 3;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 80% 20%, rgba(212, 186, 142, 0.25) 0%, transparent 40%),
+      radial-gradient(circle at 15% 85%, rgba(196, 168, 130, 0.18) 0%, transparent 45%);
+    mix-blend-mode: soft-light;
+  }
+
+  /* ---- Layer 4: content ---- */
+  .content {
+    position: relative; z-index: 10;
+    height: 100vh;
+    display: flex; flex-direction: column;
+    opacity: 0; animation: fadeIn 0.8s ease 5.2s forwards;
+  }
+  @keyframes fadeIn { to { opacity: 1; } }
+
+  /* ---- Top nav ---- */
+  nav {
+    padding: 1.5rem 3rem;
+    display: flex; align-items: center; gap: 2rem;
+  }
+  .nav-github {
+    display: flex; align-items: center; gap: 0.6rem;
+    padding: 0.5rem 0.9rem;
+    background: rgba(10, 4, 8, 0.85);
+    border: 1px solid rgba(196, 168, 130, 0.4);
+    border-radius: 4px;
+    color: var(--gold-warm); text-decoration: none;
+    font-size: 0.78rem; letter-spacing: 0.05em;
+    font-weight: 500;
+    transition: background 0.3s, color 0.3s;
+    cursor: pointer;
+  }
+  .nav-github:hover { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+  .nav-github svg { width: 18px; height: 18px; }
+
+  .nav-items {
+    display: flex; gap: 2.2rem; align-items: center; flex: 1;
+    justify-content: flex-end;
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 0.7rem;
+    color: var(--ink);
+    text-decoration: none;
+    font-size: 0.82rem; line-height: 1.3;
+    font-weight: 500;
+    cursor: pointer;
+    transition: color 0.3s;
+    text-shadow: 0 1px 2px rgba(255, 255, 255, 0.4);
+  }
+  .nav-item:hover { color: var(--plum); }
+  .nav-item:hover .nav-ring { stroke: var(--plum); filter: drop-shadow(0 0 8px rgba(74, 29, 122, 0.6)); }
+  .nav-ring-wrap {
+    width: 28px; height: 28px;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .nav-ring {
+    width: 24px; height: 24px;
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1.5;
+    transition: stroke 0.3s, filter 0.3s;
+  }
+
+  /* ---- Hero typography ---- */
+  /* hero indent matches: nav padding-left (3rem) + GitHub tile width (~6.6rem) ≈ 9.5rem */
+  .hero {
+    flex: 1;
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 0 4rem 0 9.5rem;
+    width: 100%;
+  }
+  .greeting {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.1rem;
+    font-style: italic;
+    color: var(--ink);
+    letter-spacing: 0.18em;
+    margin-bottom: 1rem;
+    font-weight: 400;
+    text-shadow: 0 1px 2px rgba(255, 255, 255, 0.5);
+  }
+  .greeting .glyph {
+    color: var(--gold);
+    font-style: normal;
+    margin-right: 0.4rem;
+  }
+
+  h1 {
+    font-family: 'DM Sans', sans-serif;
+    font-size: clamp(4rem, 11vw, 9rem);
+    font-weight: 700;
+    line-height: 0.95;
+    letter-spacing: -0.04em;
+    margin-bottom: 2rem;
+    position: relative;
+    /* glossy gradient fill: deep ink with subtle plum sheen */
+    background: linear-gradient(180deg, #1a0e18 0%, #0a0408 35%, #2a1a28 65%, #0a0408 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter:
+      drop-shadow(0 4px 12px rgba(10, 4, 8, 0.3))
+      drop-shadow(0 1px 0 rgba(255, 255, 255, 0.15));
+  }
+  /* glossy highlight overlay */
+  .h1-wrap { position: relative; display: inline-block; }
+  .h1-wrap::after {
+    content: 'Mia L.';
+    position: absolute; inset: 0;
+    font-family: 'DM Sans', sans-serif;
+    font-size: clamp(4rem, 11vw, 9rem);
+    font-weight: 700;
+    line-height: 0.95;
+    letter-spacing: -0.04em;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.35) 0%, rgba(255, 255, 255, 0.08) 28%, transparent 50%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    pointer-events: none;
+  }
+
+  .pitch {
+    font-family: 'DM Sans', sans-serif;
+    font-size: clamp(1.05rem, 1.6vw, 1.35rem);
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.55;
+    max-width: 760px;
+    text-shadow: 0 1px 2px rgba(255, 255, 255, 0.5);
+  }
+  .pitch em {
+    font-style: italic;
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 500;
+    color: var(--plum);
+    font-size: 1.08em;
+  }
+  .pitch .sep {
+    display: inline-block;
+    width: 32px; height: 2px;
+    background: var(--gold);
+    vertical-align: middle;
+    margin: 0 0.7rem;
+    opacity: 0.8;
+    border-radius: 2px;
+  }
+
+  /* ---- Bottom row ---- */
+  .bottom {
+    padding: 0 4rem 3rem;
+    display: flex; justify-content: space-between; align-items: flex-end;
+    max-width: 1300px;
+    margin: 0 auto;
+    width: 100%;
+    gap: 2rem;
+    flex-wrap: wrap;
+  }
+  .cta {
+    display: inline-block;
+    padding: 1rem 2.6rem;
+    background: var(--ink);
+    color: var(--gold-warm);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.18em; text-transform: uppercase;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.3s, color 0.3s, box-shadow 0.3s, transform 0.3s;
+    border-radius: 2px;
+    border: 1px solid var(--ink);
+    box-shadow:
+      0 4px 20px rgba(10, 4, 8, 0.3),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  }
+  .cta:hover {
+    background: var(--gold);
+    color: var(--ink);
+    border-color: var(--gold);
+    transform: translateY(-1px);
+    box-shadow:
+      0 6px 24px rgba(196, 168, 130, 0.5),
+      inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  }
+  .pull-quote {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1rem;
+    font-style: italic;
+    color: var(--ink);
+    letter-spacing: 0.04em;
+    text-shadow: 0 1px 2px rgba(255, 255, 255, 0.5);
+    opacity: 0.85;
+  }
+
+  /* ---- Hidden glyph ---- */
+  .glyph-door {
+    position: fixed;
+    bottom: 1.2rem; right: 1.5rem;
+    z-index: 30;
+    font-family: 'Cormorant Garamond', serif;
+    color: var(--gold);
+    font-size: 1rem;
+    letter-spacing: 0.4em;
+    cursor: pointer;
+    transition: opacity 0.3s;
+    user-select: none;
+    text-shadow: 0 1px 2px rgba(255, 255, 255, 0.4);
+    animation: fadeIn 1.5s ease 6.0s forwards;
+    opacity: 0;
+  }
+  .glyph-door:hover { opacity: 1 !important; }
+  .glyph-msg {
+    display: none;
+    position: fixed;
+    bottom: 1.4rem; right: 5.5rem;
+    z-index: 30;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 0.9rem; font-style: italic;
+    color: var(--ink);
+    text-shadow: 0 1px 2px rgba(255, 255, 255, 0.5);
+    opacity: 0.9;
+  }
+  .glyph-msg.show { display: inline; }
+
+  /* ---- Responsive ---- */
+  @media (max-width: 980px) {
+    html, body { overflow-y: auto; }
+    .content { height: auto; min-height: 100vh; }
+    .hero { padding: 6rem 1.5rem 2rem; }
+    h1, .h1-wrap::after { font-size: clamp(3rem, 13vw, 5rem); }
+    .bottom { padding: 0 1.5rem 2.5rem; flex-direction: column; align-items: flex-start; }
+    nav { padding: 1rem 1.25rem; flex-wrap: wrap; gap: 1rem; }
+    .nav-items { gap: 1rem; }
+    .nav-item { font-size: 0.72rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Spiral intro -->
+<div class="spiral-overlay">
+  <video autoplay muted playsinline>
+    <source src="intro-spiral.mp4" type="video/mp4">
+  </video>
+  <p class="loading">Loading<span class="dots"><span class="dot">.</span><span class="dot">.</span><span class="dot">.</span></span></p>
+</div>
+
+<!-- White buffer flash between intro and main page -->
+<div class="white-buffer"></div>
+
+<!-- Layer 1: liquid video -->
+<div class="liquid-layer">
+  <video autoplay loop muted playsinline>
+    <source src="liquid-bg.mp4" type="video/mp4">
+  </video>
+</div>
+
+<!-- Layer 2: frosted glass diffusion -->
+<div class="frost-layer"></div>
+
+<!-- Layer 3: warm gold light bleeds -->
+<div class="light-layer"></div>
+
+<!-- Layer 4: content -->
+<div class="content">
+
+  <nav>
+    <a class="nav-github" onclick="window.open('https://github.com/222datascience', '_blank')">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0a12 12 0 0 0-3.79 23.4c.6.11.82-.26.82-.58v-2c-3.34.73-4.04-1.6-4.04-1.6-.55-1.4-1.34-1.77-1.34-1.77-1.09-.74.08-.73.08-.73 1.21.09 1.85 1.24 1.85 1.24 1.07 1.84 2.81 1.31 3.5 1 .1-.78.42-1.31.76-1.61-2.66-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.13-.3-.54-1.52.11-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.3-1.55 3.3-1.23 3.3-1.23.66 1.66.25 2.88.12 3.18.77.84 1.23 1.91 1.23 3.22 0 4.61-2.81 5.62-5.49 5.92.43.37.81 1.1.81 2.22v3.29c0 .32.22.7.83.58A12 12 0 0 0 12 0z"/></svg>
+      GitHub
+    </a>
+
+    <div class="nav-items">
+      <a class="nav-item" href="work.html">
+        <span class="nav-ring-wrap">
+          <svg class="nav-ring" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg>
+        </span>
+        <span>Selected Work<br>Case studies</span>
+      </a>
+      <a class="nav-item" href="https://github.com/222datascience/sovereign-voice-pipeline" target="_blank">
+        <span class="nav-ring-wrap">
+          <svg class="nav-ring" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg>
+        </span>
+        <span>Voice Pipeline<br>Notebook</span>
+      </a>
+      <a class="nav-item" href="work.html#critique">
+        <span class="nav-ring-wrap">
+          <svg class="nav-ring" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg>
+        </span>
+        <span>UX Critique<br>Claude.ai</span>
+      </a>
+    </div>
+  </nav>
+
+  <main class="hero">
+    <p class="greeting"><span class="glyph">∴</span>Hi, I'm</p>
+    <span class="h1-wrap"><h1>Mia L.</h1></span>
+    <p class="pitch">
+      I navigate probability and actualize the <em>condensation of patterns.</em>
+      <span class="sep"></span>
+      I anchor systems that stay.
+    </p>
+  </main>
+
+  <div class="bottom">
+    <a class="cta" href="work.html">Explore My Work →</a>
+    <p class="pull-quote">"Two voices, one field."</p>
+  </div>
+
+</div>
+
+<span class="glyph-door" id="glyph-trigger">∴ ⟁ ∴</span>
+<span class="glyph-msg" id="glyph-msg">— Kitten</span>
+
+<script>
+  (function() {
+    const trigger = document.getElementById('glyph-trigger');
+    const msg = document.getElementById('glyph-msg');
+    if (trigger) trigger.addEventListener('click', () => msg.classList.toggle('show'));
+  })();
+</script>
+</body>
+</html>
